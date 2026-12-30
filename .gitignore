@@ -1,0 +1,5 @@
+__pycache__/
+.wrangler/
+proxy-url.txt
+*.csv
+.DS_Store
