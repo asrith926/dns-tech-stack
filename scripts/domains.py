@@ -132,10 +132,13 @@ def certs(domain, crtsh=None):
 
     if not crtsh:
         routes = [("crt.sh", f"https://crt.sh/?q={domain}&output=json")]
+        routes.append(("crt.sh, second try", routes[0][1]))
         if CRTSH_PROXY:
-            routes.append(("crt.sh via proxy", f"{CRTSH_PROXY}/?q={domain}"))
+            routes.insert(1, ("crt.sh via proxy", f"{CRTSH_PROXY}/?q={domain}"))
         for label, url in routes:
             try:
+                if "second" in label:
+                    time.sleep(12)
                 rows = fetch(url)
                 crt_rows(rows)
                 sources.append(f"{label} ({len(rows)} cert rows)")
@@ -179,6 +182,9 @@ def certs(domain, crtsh=None):
 def certs_report(r):
     L = [f"\n=== certificate logs: {r['domain']} ===", "sources: " + (", ".join(r["sources"]) or "none")]
     L += [f"  ! {e}" for e in r["errors"]]
+    if not r["sources"]:
+        L.append("\nLOOKUP FAILED: no certificate log answered, so this says nothing about their subdomains. Try again in a few minutes.")
+        return "\n".join(L)
     live = [h for h in r["hosts"] if h["resolves"] and not h["wildcard_only"]]
     wild = [h for h in r["hosts"] if h["resolves"] and h["wildcard_only"]]
     dead = [h for h in r["hosts"] if not h["resolves"]]
